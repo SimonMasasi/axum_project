@@ -11,7 +11,6 @@ use crate::{
     },
     state::AppState,
 };
-use crate::modules::settings;
 
 /// Path the generated OpenAPI document is served at.
 pub const OPENAPI_PATH: &str = "/api-docs/openapi.json";
@@ -36,6 +35,9 @@ pub const OPENAPI_PATH: &str = "/api-docs/openapi.json";
         roles::delete_role,
         email_settings::list_all_email_settings,
         email_settings::find_email_settings,
+        email_settings::create_email_settings,
+        email_settings::update_email_setting,
+        email_settings::delete_email_setting,
         files::upload_file,
         files::list_files,
         files::get_file,

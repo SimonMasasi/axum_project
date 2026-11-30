@@ -11,7 +11,7 @@ use crate::{error::AppError , modules::settings::{models::email_settings}};
 pub struct EmailSettingsResponse {
     pub id: i32,
     pub smtp_host: String,
-    pub user_name: String,
+    pub username: String,
     pub smtp_port: i32,
     pub default_email: String,
     pub is_active:bool,
@@ -25,9 +25,9 @@ impl From<email_settings::Model> for EmailSettingsResponse {
         Self {
             id:value.id,
             smtp_host : value.smtp_host,
-            user_name : value.user_name,
+            username : value.username,
             smtp_port : value.smtp_port,
-            default_email : value.default_email,
+            default_email : value.default_email_from,
             is_active: value.is_active,
             created_at:value.created_at,
         }
@@ -43,11 +43,11 @@ pub struct EmailSettingsInputDto {
     #[schema(example = "smtp_host" , min_length=4 , max_length=128 )]
     pub smtp_host: String,
 
-    pub user_name: String,
+    pub username: String,
 
     pub smtp_port: i32,
 
-    pub default_email: String,
+    pub default_email_from: String,
 
     pub password: String,
 }
@@ -57,16 +57,16 @@ impl EmailSettingsInputDto {
 
     pub fn validate(self) -> Result<Self, AppError> {
         let smtp_host  = validate_email_host(&self.smtp_host)?;
-        let user_name = self.user_name;
+        let username = self.username;
         let smtp_port = self.smtp_port;
-        let default_email = self.default_email;
+        let default_email_from = self.default_email_from;
         let password = validate_password(&self.password)?;
 
         Ok(Self{
             smtp_host,
-            user_name,
+            username,
             smtp_port,
-            default_email,
+            default_email_from,
             password
         })
 

@@ -34,8 +34,8 @@ pub async  fn create(db : &impl ConnectionTrait , input: EmailSettingsInputDto) 
         smtp_port:Set(input.smtp_port),
         smtp_host:Set(input.smtp_host),
         password:Set(input.password),
-        default_email:Set(input.default_email),
-        user_name:Set(input.user_name),
+        default_email_from:Set(input.default_email_from),
+        username:Set(input.username),
         ..Default::default()
 
     };
@@ -53,10 +53,10 @@ pub async  fn update(
     let  input = input.validate()?;
     let mut email_setting_to_update = get(db, id).await?.into_active_model();
 
-    email_setting_to_update.user_name = Set(input.user_name);
+    email_setting_to_update.username = Set(input.username);
     email_setting_to_update.smtp_host = Set(input.smtp_host);
     email_setting_to_update.smtp_port = Set(input.smtp_port);
-    email_setting_to_update.default_email = Set(input.default_email);
+    email_setting_to_update.default_email_from = Set(input.default_email_from);
 
     Ok(email_setting_to_update.update(db).await?)
 

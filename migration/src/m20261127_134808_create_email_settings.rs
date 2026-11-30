@@ -1,6 +1,4 @@
-use std::arch::aarch64::int32x2_t;
 use sea_orm_migration::{prelude::*, schema::*};
-use crate::Value::String;
 
 pub struct Migration;
 

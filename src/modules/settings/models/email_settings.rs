@@ -12,11 +12,11 @@ pub struct  Model{
 
     pub password: String,
 
-    pub user_name: String,
+    pub username: String,
 
     pub smtp_port: i32,
 
-    pub default_email: String,
+    pub default_email_from: String,
 
     pub is_active:bool,
 
