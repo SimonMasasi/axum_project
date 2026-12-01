@@ -1,0 +1,15 @@
+# Build output and local state never belong in the image.
+target
+**/target
+.git
+.idea
+.vscode
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+docker
+tests
+README.md
+Dockerfile
+.dockerignore
