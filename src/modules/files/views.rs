@@ -1,9 +1,7 @@
 use axum::{
-    Router,
-    extract::{DefaultBodyLimit, Multipart, Path, State},
+    extract::{Multipart, Path, State},
     http::{StatusCode, header},
     response::IntoResponse,
-    routing::get,
 };
 
 use crate::{
@@ -15,21 +13,10 @@ use crate::{
     state::AppState,
 };
 
-/// Biggest file we accept (axum's default is only 2 MB).
-const MAX_UPLOAD_SIZE: usize = 10 * 1024 * 1024; // 10 MB
-
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/", get(list_files).post(upload_file))
-        .route("/{id}", get(get_file))
-        .route("/{id}/download", get(download_file))
-        .layer(DefaultBodyLimit::max(MAX_UPLOAD_SIZE))
-}
-
 /// Upload a file. Send it as `multipart/form-data` in a field called `file`.
 #[utoipa::path(
     post,
-    path = "/files",
+    path = "/",
     tag = "files",
     request_body(content = UploadFileForm, content_type = "multipart/form-data"),
     responses(
@@ -71,7 +58,7 @@ pub async fn upload_file(
 /// List every uploaded file (newest first).
 #[utoipa::path(
     get,
-    path = "/files",
+    path = "/",
     tag = "files",
     responses(
         (status = 200, description = "All uploaded files", body = Vec<FileResponse>),
@@ -85,7 +72,7 @@ pub async fn list_files(State(state): State<AppState>) -> AppResult<AppJson<Vec<
 /// Get one file's details (not its contents).
 #[utoipa::path(
     get,
-    path = "/files/{id}",
+    path = "/{id}",
     tag = "files",
     params(("id" = i32, Path, description = "File id")),
     responses(
@@ -104,7 +91,7 @@ pub async fn get_file(
 /// Download a file's contents.
 #[utoipa::path(
     get,
-    path = "/files/{id}/download",
+    path = "/{id}/download",
     tag = "files",
     params(("id" = i32, Path, description = "File id")),
     responses(

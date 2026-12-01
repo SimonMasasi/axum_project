@@ -17,7 +17,7 @@ pub struct HealthResponse {
 /// Check that the service and its database are reachable.
 #[utoipa::path(
     get,
-    path = "/health",
+    path = "/",
     tag = "health",
     responses(
         (status = 200, description = "Service is healthy", body = HealthResponse),

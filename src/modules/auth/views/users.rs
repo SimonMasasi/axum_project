@@ -1,8 +1,6 @@
 use axum::{
-    Router,
     extract::{Path, State},
     http::StatusCode,
-    routing::get,
 };
 
 use crate::{
@@ -14,16 +12,6 @@ use crate::{
     state::AppState,
 };
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/", get(list_users).post(create_user))
-        .route(
-            "/{id}",
-            get(get_user).patch(update_user).delete(delete_user),
-        )
-}
-
-
 /// List all users, ordered by id.
 #[utoipa::path(
     get,
@@ -33,7 +21,7 @@ pub fn router() -> Router<AppState> {
         (status = 200, description = "All users", body = Vec<UserResponse>),
     )
 )]
-async fn list_users(State(state): State<AppState>) -> AppResult<AppJson<Vec<UserResponse>>> {
+pub async fn list_users(State(state): State<AppState>) -> AppResult<AppJson<Vec<UserResponse>>> {
     let users = user_service::list(&state.db).await?;
     Ok(AppJson(users.into_iter().map(Into::into).collect()))
 }
@@ -51,7 +39,7 @@ async fn list_users(State(state): State<AppState>) -> AppResult<AppJson<Vec<User
         (status = 404, description = "User not found", body = ErrorResponse),
     )
 )]
-async fn get_user(
+pub async fn get_user(
     State(state): State<AppState>,
     Path(id): Path<i32>,
 ) -> AppResult<AppJson<UserResponse>> {
@@ -72,7 +60,7 @@ async fn get_user(
         (status = 422, description = "Body is not valid JSON for this schema", body = ErrorResponse),
     )
 )]
-async fn create_user(
+pub async fn create_user(
     State(state): State<AppState>,
     AppJson(input): AppJson<CreateUser>,
 ) -> AppResult<(StatusCode, AppJson<UserResponse>)> {
@@ -97,7 +85,7 @@ async fn create_user(
         (status = 422, description = "Body is not valid JSON for this schema", body = ErrorResponse),
     )
 )]
-async fn update_user(
+pub async fn update_user(
     State(state): State<AppState>,
     Path(id): Path<i32>,
     AppJson(input): AppJson<UpdateUser>,
@@ -119,7 +107,7 @@ async fn update_user(
         (status = 404, description = "User not found", body = ErrorResponse),
     )
 )]
-async fn delete_user(State(state): State<AppState>, Path(id): Path<i32>) -> AppResult<StatusCode> {
+pub async fn delete_user(State(state): State<AppState>, Path(id): Path<i32>) -> AppResult<StatusCode> {
     user_service::delete(&state.db, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

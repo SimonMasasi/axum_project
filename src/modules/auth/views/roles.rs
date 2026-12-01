@@ -1,5 +1,5 @@
 use axum::{
-    Router, extract::{Path, State}, http::StatusCode, routing::get,
+    extract::{Path, State}, http::StatusCode,
 };
 
 use crate::{
@@ -10,13 +10,6 @@ use crate::{
 
 
 
-pub fn router () -> Router<AppState>{
-    Router::new()
-    .route("/", get(list_all_roles).post(create_role))
-    .route("/{id}", get(find_role_by_id).patch(update_role).delete(delete_role))
-}
-
-
 #[utoipa::path(
     get,
     path = "/roles",
@@ -25,7 +18,7 @@ pub fn router () -> Router<AppState>{
         (status = 200 , description = "All roles" , body = Vec<RolesResponse>)
     )
 )]
-async  fn list_all_roles(State(state):State<AppState>) ->AppResult<AppJson<Vec<RolesResponse>>>{
+pub async fn list_all_roles(State(state):State<AppState>) ->AppResult<AppJson<Vec<RolesResponse>>>{
     let  roles = roles_service::get_all_roles(&state.db).await?;
 
     Ok(AppJson(roles.into_iter().map(Into::into).collect()))
@@ -46,7 +39,7 @@ async  fn list_all_roles(State(state):State<AppState>) ->AppResult<AppJson<Vec<R
         (status=404 , description = "role not Found" , body = ErrorResponse)
     )
 )]
-async  fn  find_role_by_id(State(state):State<AppState> , Path(id): Path<i32>) -> AppResult<AppJson<RolesResponse>>{
+pub async fn find_role_by_id(State(state):State<AppState> , Path(id): Path<i32>) -> AppResult<AppJson<RolesResponse>>{
 
     let role = roles_service::get_role_by_id(&state.db, id).await?;
 
@@ -68,7 +61,7 @@ async  fn  find_role_by_id(State(state):State<AppState> , Path(id): Path<i32>) -
 
 
 )]
-async  fn create_role(State(state):State<AppState> , AppJson(input):AppJson<CreateRoleInput>) -> AppResult<(StatusCode , AppJson<RolesResponse>)>{
+pub async fn create_role(State(state):State<AppState> , AppJson(input):AppJson<CreateRoleInput>) -> AppResult<(StatusCode , AppJson<RolesResponse>)>{
 
 let created_role = roles_service::create_role(&state.db, input).await?;
 
@@ -93,7 +86,7 @@ Ok((StatusCode::CREATED , AppJson(created_role.into())))
         (status = 404, description = "Role not found", body = ErrorResponse),
     )
 )]
-async  fn update_role(State(state):State<AppState> , Path(id):Path<i32> , AppJson(input):AppJson<CreateRoleInput>) -> AppResult<AppJson<RolesResponse>>{
+pub async fn update_role(State(state):State<AppState> , Path(id):Path<i32> , AppJson(input):AppJson<CreateRoleInput>) -> AppResult<AppJson<RolesResponse>>{
     let updated_role = roles_service::update_role(&state.db, id, input).await?;
 
     Ok(AppJson(updated_role.into()))
@@ -114,7 +107,7 @@ async  fn update_role(State(state):State<AppState> , Path(id):Path<i32> , AppJso
     )
 )]
 
-async fn delete_role(State(state) :State<AppState>, Path(id):Path<i32>) -> AppResult<StatusCode>{
+pub async fn delete_role(State(state) :State<AppState>, Path(id):Path<i32>) -> AppResult<StatusCode>{
     roles_service::delete_role_by_id(&state.db, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

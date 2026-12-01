@@ -1,8 +1,4 @@
-use axum::{
-    Router,
-    extract::{Path, State},
-    routing::get,
-};
+use axum::extract::{Path, State};
 
 use crate::{
     error::{AppJson, AppResult, ErrorResponse},
@@ -14,20 +10,6 @@ use crate::{
 };
 
 
-pub fn  email_settings_router() -> Router<AppState>
-{
-
-    Router::new()
-    .route("/" , get(list_all_email_settings)
-        .post(create_email_settings))
-        .route("/{id}", get(find_email_settings)
-            .delete(delete_email_setting)
-            .put(update_email_setting))
-
-
-}
-
-
 #[utoipa::path(
     get,
     path = "/email_settings",
@@ -36,7 +18,7 @@ pub fn  email_settings_router() -> Router<AppState>
     (status = 200 , description= "all email settings found" , body = Vec<EmailSettingsResponse> ),
     )
 )]
-async  fn list_all_email_settings(State(state):State<AppState>) -> AppResult<AppJson<Vec<EmailSettingsResponse>>>{
+pub async fn list_all_email_settings(State(state):State<AppState>) -> AppResult<AppJson<Vec<EmailSettingsResponse>>>{
 
     let email_settings = email_settings_service::list(&state.db).await?;
 
@@ -58,7 +40,7 @@ responses (
 (status = 400 , description= "email settings not found" , body = ErrorResponse)
 )
 )]
-async  fn find_email_settings(
+pub async fn find_email_settings(
     State(state):State<AppState>,
     Path(id):Path<i32>
 ) -> AppResult<AppJson<EmailSettingsResponse>> {
@@ -79,7 +61,7 @@ tag = "email_settings",
     (status = 500 , description= "internal error" , body = ErrorResponse)
 )
 )]
-async  fn create_email_settings(
+pub async fn create_email_settings(
     State(state):State<AppState>,
     AppJson(input): AppJson<EmailSettingsInputDto>
 ) -> AppResult<AppJson<EmailSettingsResponse>> {
@@ -102,7 +84,7 @@ responses(
 (status = 500, description = "internal error" , body = ErrorResponse)
 )
 )]
-async  fn update_email_setting(
+pub async fn update_email_setting(
     State(state):State<AppState>,
     Path(id):Path<i32>,
     AppJson(input): AppJson<EmailSettingsInputDto>
@@ -124,7 +106,7 @@ responses(
 (status = 200,  description = "delete sucussfully" ,  body = EmailSettingsResponse),
 )
 )]
-async  fn delete_email_setting(
+pub async fn delete_email_setting(
     State(state):State<AppState>,
     Path(id):Path<i32>
 ) -> AppResult<()> {

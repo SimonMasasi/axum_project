@@ -56,8 +56,8 @@ consistent body:
 | Method | Path          | Body                                  |
 |--------|---------------|---------------------------------------|
 | GET    | /health       |                                       |
-| GET    | /users        |                                       |
-| POST   | /users        | `{ "username", "email" }`             |
-| GET    | /users/{id}   |                                       |
-| PATCH  | /users/{id}   | any of `username`, `email`, `isActive` |
-| DELETE | /users/{id}   |                                       |
+| GET    | /auth/users   |                                       |
+| POST   | /auth/users   | `{ "username", "email" }`             |
+| GET    | /auth/users/{id} |                                       |
+| PATCH  | /auth/users/{id} | any of `username`, `email`, `isActive` |
+| DELETE | /auth/users/{id} |                                       |

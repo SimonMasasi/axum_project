@@ -3,64 +3,50 @@ use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 
 use crate::{
-    modules::{auth::views::users,
-              files::views as files,
-              health::views as health,
-              auth::views::roles,
-              settings::views::email_settings
-    },
+    modules::{auth, files, health, settings},
     state::AppState,
 };
 
 /// Path the generated OpenAPI document is served at.
 pub const OPENAPI_PATH: &str = "/api-docs/openapi.json";
 
-/// OpenAPI document for this service. Add new handlers to `paths(...)` after
-/// annotating them with `#[utoipa::path]`; schemas they reference are picked
-/// up automatically.
+/// Top-level OpenAPI info. Each module documents its own paths in its
+/// `routes::ApiDoc`; [`openapi`] nests them under the module's prefix.
 #[derive(OpenApi)]
-#[openapi(
-    info(title = "axum_project API", description = "User management API"),
-    paths(
-        health::health,
-        users::list_users,
-        users::get_user,
-        users::create_user,
-        users::update_user,
-        users::delete_user,
-        roles::list_all_roles,
-        roles::find_role_by_id,
-        roles::create_role,
-        roles::update_role,
-        roles::delete_role,
-        email_settings::list_all_email_settings,
-        email_settings::find_email_settings,
-        email_settings::create_email_settings,
-        email_settings::update_email_setting,
-        email_settings::delete_email_setting,
-        files::upload_file,
-        files::list_files,
-        files::get_file,
-        files::download_file,
-    ),
-    tags(
-        (name = "health", description = "Service health"),
-        (name = "users", description = "Create, read, update and delete users"),
-        (name = "roles", description = "Create, read, update and delete Roles"),
-        (name = "files", description = "Upload and download files (stored in RustFS)"),
-
-    )
-)]
+#[openapi(info(title = "axum_project API", description = "User management API"))]
 pub struct ApiDoc;
 
+/// The full OpenAPI document, with every module nested under its prefix.
+///
+/// To add a module: give it a `routes.rs` with `PREFIX`, `router()` and
+/// `ApiDoc`, then add one line here and one in [`router`].
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    ApiDoc::openapi()
+        .nest_with_path_composer(health::routes::PREFIX, health::routes::ApiDoc::openapi(), join)
+        .nest_with_path_composer(auth::routes::PREFIX, auth::routes::ApiDoc::openapi(), join)
+        .nest_with_path_composer(settings::routes::PREFIX, settings::routes::ApiDoc::openapi(), join)
+        .nest_with_path_composer(files::routes::PREFIX, files::routes::ApiDoc::openapi(), join)
+}
+
 pub fn router(state: AppState) -> Router {
+    let spec = openapi();
+
     Router::new()
-        .route("/health", get(health::health))
-        .nest("/users", users::router())
-        .nest("/roles", roles::router())
-        .nest("/email_settings", email_settings::email_settings_router())
-        .nest("/files", files::router())
-        .route(OPENAPI_PATH, get(|| async { Json(ApiDoc::openapi()) }))
+        .nest(health::routes::PREFIX, health::routes::router())
+        .nest(auth::routes::PREFIX, auth::routes::router())
+        .nest(settings::routes::PREFIX, settings::routes::router())
+        .nest(files::routes::PREFIX, files::routes::router())
+        .route(OPENAPI_PATH, get(move || async move { Json(spec) }))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Joins a module prefix and a route path the same way axum's `nest` does:
+/// a nested `/` maps to the prefix itself (`/files` + `/` = `/files`).
+fn join(prefix: &str, path: &str) -> String {
+    if path == "/" {
+        prefix.to_string()
+    } else {
+        format!("{prefix}{path}")
+    }
 }

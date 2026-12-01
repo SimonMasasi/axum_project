@@ -64,7 +64,7 @@ async fn user_crud_flow() {
     let (status, created) = send(
         &app,
         "POST",
-        "/users",
+        "/auth/users",
         Some(json!({ "username": "simon", "email": "Simon@Example.com" })),
     )
     .await;
@@ -73,24 +73,24 @@ async fn user_crud_flow() {
     assert_eq!(created["isActive"], true); // DB default
     let id = created["id"].as_i64().unwrap();
 
-    let (status, list) = send(&app, "GET", "/users", None).await;
+    let (status, list) = send(&app, "GET", "/auth/users", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(list.as_array().unwrap().len(), 1);
 
     let (status, updated) = send(
         &app,
         "PATCH",
-        &format!("/users/{id}"),
+        &format!("/auth/users/{id}"),
         Some(json!({ "isActive": false })),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(updated["isActive"], false);
 
-    let (status, _) = send(&app, "DELETE", &format!("/users/{id}"), None).await;
+    let (status, _) = send(&app, "DELETE", &format!("/auth/users/{id}"), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    let (status, body) = send(&app, "GET", &format!("/users/{id}"), None).await;
+    let (status, body) = send(&app, "GET", &format!("/auth/users/{id}"), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "not_found");
 }
@@ -99,12 +99,12 @@ async fn user_crud_flow() {
 async fn duplicate_email_is_409() {
     let app = test_app().await;
     let user = json!({ "username": "simon", "email": "simon@example.com" });
-    send(&app, "POST", "/users", Some(user)).await;
+    send(&app, "POST", "/auth/users", Some(user)).await;
 
     let (status, body) = send(
         &app,
         "POST",
-        "/users",
+        "/auth/users",
         Some(json!({ "username": "other", "email": "simon@example.com" })),
     )
     .await;
@@ -119,7 +119,7 @@ async fn validation_and_bad_json_return_json_errors() {
     let (status, body) = send(
         &app,
         "POST",
-        "/users",
+        "/auth/users",
         Some(json!({ "username": "ab", "email": "simon@example.com" })),
     )
     .await;
@@ -127,7 +127,7 @@ async fn validation_and_bad_json_return_json_errors() {
     assert_eq!(body["error"]["code"], "bad_request");
 
     // Missing `email` field: axum's rejection is converted into our JSON shape.
-    let (status, body) = send(&app, "POST", "/users", Some(json!({ "username": "simon" }))).await;
+    let (status, body) = send(&app, "POST", "/auth/users", Some(json!({ "username": "simon" }))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(body["error"]["code"], "invalid_json");
 }
@@ -140,11 +140,30 @@ async fn openapi_spec_is_served() {
     assert!(spec["openapi"].as_str().unwrap().starts_with("3."));
 
     // Documented paths line up with the real routes.
-    for path in ["/health", "/users", "/users/{id}"] {
+    // Each module's paths are nested under its prefix (/auth, /settings, ...).
+    let expected = [
+        "/health",
+        "/auth/users",
+        "/auth/users/{id}",
+        "/auth/roles",
+        "/auth/roles/{id}",
+        "/settings/email_settings",
+        "/settings/email_settings/{id}",
+        "/files",
+        "/files/{id}",
+        "/files/{id}/download",
+    ];
+    for path in expected {
         assert!(spec["paths"][path].is_object(), "missing path {path}");
     }
+    assert_eq!(
+        spec["paths"].as_object().unwrap().len(),
+        expected.len(),
+        "unexpected documented paths: {:?}",
+        spec["paths"].as_object().unwrap().keys().collect::<Vec<_>>()
+    );
     for method in ["get", "patch", "delete"] {
-        assert!(spec["paths"]["/users/{id}"][method].is_object(), "missing {method} /users/{{id}}");
+        assert!(spec["paths"]["/auth/users/{id}"][method].is_object(), "missing {method} /auth/users/{{id}}");
     }
 
     let schemas = &spec["components"]["schemas"];
