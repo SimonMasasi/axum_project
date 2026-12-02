@@ -58,8 +58,6 @@ pub async fn find_role_by_id(State(state):State<AppState> , Path(id): Path<i32>)
         (status = 400 , description = "Validation data error" , body = ErrorResponse),
         (status = 422, description = "Body is not valid JSON for this schema", body = ErrorResponse),
     )
-
-
 )]
 pub async fn create_role(State(state):State<AppState> , AppJson(input):AppJson<CreateRoleInput>) -> AppResult<(StatusCode , AppJson<RolesResponse>)>{
 

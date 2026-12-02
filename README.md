@@ -50,14 +50,3 @@ consistent body:
 | `Conflict` / unique violation | 409  |
 | `InvalidJson` (bad body)    | 400/415/422 |
 | `Database` (anything else)  | 500, real error logged, not sent |
-
-## API
-
-| Method | Path          | Body                                  |
-|--------|---------------|---------------------------------------|
-| GET    | /health       |                                       |
-| GET    | /auth/users   |                                       |
-| POST   | /auth/users   | `{ "username", "email" }`             |
-| GET    | /auth/users/{id} |                                       |
-| PATCH  | /auth/users/{id} | any of `username`, `email`, `isActive` |
-| DELETE | /auth/users/{id} |                                       |

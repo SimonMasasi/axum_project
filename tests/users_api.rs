@@ -149,6 +149,8 @@ async fn openapi_spec_is_served() {
         "/auth/roles/{id}",
         "/settings/email_settings",
         "/settings/email_settings/{id}",
+        "/settings/user_settings",
+        "/settings/user_settings/{id}",
         "/files",
         "/files/{id}",
         "/files/{id}/download",
@@ -172,4 +174,123 @@ async fn openapi_spec_is_served() {
     }
     // serde's camelCase renaming is reflected in the schema.
     assert!(schemas["UserResponse"]["properties"]["isActive"].is_object());
+}
+
+#[tokio::test]
+async fn user_settings_crud_flow() {
+    let app = test_app().await;
+
+    let (_, user) = send(
+        &app,
+        "POST",
+        "/auth/users",
+        Some(json!({ "username": "simon", "email": "simon@example.com" })),
+    )
+    .await;
+    let user_id = user["id"].as_i64().unwrap();
+
+    // Create
+    let (status, created) = send(
+        &app,
+        "POST",
+        "/settings/user_settings",
+        Some(json!({ "theme": "dark", "systemName": "  My Workspace  ", "userId": user_id })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(created["theme"], "dark");
+    assert_eq!(created["systemName"], "My Workspace"); // trimmed
+    // The owning user is embedded, not just its id.
+    assert!(created.get("userId").is_none());
+    assert_eq!(created["user"]["id"], user_id);
+    assert_eq!(created["user"]["username"], "simon");
+    assert_eq!(created["user"]["email"], "simon@example.com");
+    assert_eq!(created["isActive"], true);
+    let id = created["id"].as_i64().unwrap();
+
+    // List + get
+    let (status, list) = send(&app, "GET", "/settings/user_settings", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert_eq!(list[0]["user"]["id"], user_id);
+    let (status, one) = send(&app, "GET", &format!("/settings/user_settings/{id}"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(one["user"]["username"], "simon");
+
+    // Partial update: only the fields sent change.
+    let (status, updated) = send(
+        &app,
+        "PATCH",
+        &format!("/settings/user_settings/{id}"),
+        Some(json!({ "theme": "light", "isActive": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["theme"], "light");
+    assert_eq!(updated["isActive"], false);
+    assert_eq!(updated["systemName"], "My Workspace");
+    assert_eq!(updated["user"]["id"], user_id);
+
+    // Delete
+    let (status, _) = send(&app, "DELETE", &format!("/settings/user_settings/{id}"), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, body) = send(&app, "GET", &format!("/settings/user_settings/{id}"), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"]["code"], "not_found");
+}
+
+#[tokio::test]
+async fn user_settings_rejects_bad_input() {
+    let app = test_app().await;
+    let (_, user) = send(
+        &app,
+        "POST",
+        "/auth/users",
+        Some(json!({ "username": "simon", "email": "simon@example.com" })),
+    )
+    .await;
+    let user_id = user["id"].as_i64().unwrap();
+
+    // Unknown user -> 400
+    let (status, _) = send(
+        &app,
+        "POST",
+        "/settings/user_settings",
+        Some(json!({ "theme": "dark", "systemName": "x", "userId": 9999 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Blank system name -> 400
+    let (status, _) = send(
+        &app,
+        "POST",
+        "/settings/user_settings",
+        Some(json!({ "theme": "dark", "systemName": "   ", "userId": user_id })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Unknown theme -> 422
+    let (status, _) = send(
+        &app,
+        "POST",
+        "/settings/user_settings",
+        Some(json!({ "theme": "purple", "systemName": "x", "userId": user_id })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Second settings row for the same user -> 409
+    let body = json!({ "theme": "dark", "systemName": "x", "userId": user_id });
+    let (status, _) = send(&app, "POST", "/settings/user_settings", Some(body.clone())).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, _) = send(&app, "POST", "/settings/user_settings", Some(body)).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // Deleting the user deletes their settings (foreign key cascade).
+    let (status, _) = send(&app, "DELETE", &format!("/auth/users/{user_id}"), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, list) = send(&app, "GET", "/settings/user_settings", None).await;
+    assert_eq!(list.as_array().unwrap().len(), 0);
 }
